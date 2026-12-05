@@ -95,11 +95,33 @@ export function antigravityMetadataWorkspaces(contents: {
 }
 
 export function soleWorkspacePath(uris: unknown): string | undefined {
-  if (!Array.isArray(uris) || uris.length !== 1 || typeof uris[0] !== 'string') {
+  if (!Array.isArray(uris) || uris.length === 0) {
+    return undefined
+  }
+  const paths: string[] = []
+  for (const uri of uris) {
+    const path = fileUriPath(uri)
+    if (path !== undefined && !paths.includes(path)) {
+      paths.push(path)
+    }
+  }
+  if (paths.length === 1) {
+    return paths[0]
+  }
+  // `agy` 1.5.24 records the chat's own cwd and the shared server's cwd, which is the user's home
+  // directory, in the same `workspace_uris` array (#57607). A home directory is never a project
+  // folder, so drop it when another URI names one. Genuinely multi-root workspaces stay unresolved
+  // rather than guessing which folder the chat belongs to.
+  const projectPaths = paths.filter((path) => !isHomeDirectoryPath(path))
+  return projectPaths.length === 1 ? projectPaths[0] : undefined
+}
+
+function fileUriPath(uri: unknown): string | undefined {
+  if (typeof uri !== 'string') {
     return undefined
   }
   try {
-    const url = new URL(uris[0])
+    const url = new URL(uri)
     if (url.protocol !== 'file:') {
       return undefined
     }
@@ -109,6 +131,16 @@ export function soleWorkspacePath(uris: unknown): string | undefined {
   } catch {
     return undefined
   }
+}
+
+const HOME_DIRECTORY_PATTERNS = [
+  /^\/(?:home|Users)\/[^/\\]+\/?$/,
+  /^[A-Za-z]:\\Users\\[^\\/]+\\?$/,
+  /^\\\\wsl(?:\.localhost|\$)?\\[^\\]+\\home\\[^\\]+\\?$/i
+]
+
+function isHomeDirectoryPath(path: string): boolean {
+  return path === '/root' || HOME_DIRECTORY_PATTERNS.some((pattern) => pattern.test(path))
 }
 
 export function antigravityMetadataTitles(metadata: string | null): Map<string, string> {

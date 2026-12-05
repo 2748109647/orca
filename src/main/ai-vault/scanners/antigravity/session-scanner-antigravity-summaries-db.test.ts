@@ -255,6 +255,11 @@ describe('Antigravity conversation_summaries.db workspace resolution', () => {
         parent_conversation_id: 'oldest-parent'
       },
       {
+        conversation_id: 'child-home-multi',
+        workspace_uris: JSON.stringify(['file:///home/ada/project', 'file:///home/ada']),
+        parent_conversation_id: 'oldest-parent'
+      },
+      {
         conversation_id: 'child-oversized',
         workspace_uris: JSON.stringify([`file:///${'a'.repeat(20_000)}`]),
         parent_conversation_id: 'oldest-parent'
@@ -272,6 +277,7 @@ describe('Antigravity conversation_summaries.db workspace resolution', () => {
     const resolved = await readLocalAntigravitySummaryWorkspaces(dbPath, [
       'newest-child',
       'child-multi',
+      'child-home-multi',
       'child-oversized',
       'child-nul-oversized',
       'cycle-a',
@@ -279,6 +285,7 @@ describe('Antigravity conversation_summaries.db workspace resolution', () => {
     ])
     expect(resolved?.get('newest-child')).toBe('/oldest-parent')
     expect(resolved?.has('child-multi')).toBe(false)
+    expect(resolved?.get('child-home-multi')).toBe('/home/ada/project')
     expect(resolved?.has('child-oversized')).toBe(false)
     expect(resolved?.has('child-nul-oversized')).toBe(false)
     expect(resolved?.has('cycle-a')).toBe(false)
